@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caspian Driver App — Fleet Operations Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#f0f2f5;min-height:100vh}
+
+/* ── Layout ── */
+.demo-wrap{display:flex;gap:48px;align-items:flex-start;padding:2.5rem 2rem;flex-wrap:wrap;justify-content:center;max-width:1100px;margin:0 auto}
+.phone-frame{width:375px;height:812px;border-radius:48px;background:#111;padding:10px;position:relative;flex-shrink:0;box-shadow:0 24px 80px rgba(0,0,0,.18),0 0 0 1px rgba(255,255,255,.05) inset}
+.phone-inner{width:100%;height:100%;border-radius:40px;background:#f5f7fa;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.phone-notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:126px;height:32px;background:#111;border-radius:0 0 18px 18px;z-index:20}
+.phone-notch::after{content:'';width:10px;height:10px;border-radius:50%;background:#1a1a2e;position:absolute;right:24px;top:10px}
+.status-bar{height:52px;padding:14px 28px 0;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:#1a2b3d;position:relative;z-index:10;background:transparent}
+.status-bar .icons{display:flex;gap:5px;align-items:center}
+.screen{flex:1;overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch}
+.screen::-webkit-scrollbar{display:none}
+.home-indicator{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#000;opacity:.15;z-index:30}
+
+/* ── Side Panel ── */
+.side-panel{flex:1;min-width:300px;max-width:420px}
+.panel-header{margin-bottom:24px}
+.panel-brand{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.panel-brand-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#0f2b3c,#1a5276);display:flex;align-items:center;justify-content:center}
+.panel-brand-icon svg{width:20px;height:20px;color:#fff}
+.panel-brand-text{font-size:15px;font-weight:700;color:#0f2b3c}
+.panel-brand-sub{font-size:11px;color:#7f8c8d;font-weight:500}
+.panel-title{font-size:20px;font-weight:700;color:#1a2b3d;letter-spacing:-.3px}
+.panel-sub{font-size:13px;color:#64748b;line-height:1.6;margin-top:6px}
+.flow-steps{display:flex;flex-direction:column}
+.connector{width:2px;height:12px;background:#e2e7ed;margin-left:19px}
+.connector.done{background:#10b981}
+.flow-step{display:flex;align-items:flex-start;gap:14px;padding:12px 14px;border-radius:12px;cursor:pointer;transition:all .15s;border:2px solid transparent}
+.flow-step:hover{background:rgba(15,43,60,.03)}
+.flow-step.active{background:rgba(15,43,60,.04);border-color:#0f2b3c}
+.flow-step.done .step-num{background:#10b981;color:#fff}
+.step-num{width:40px;height:40px;border-radius:50%;background:#e8ecf0;color:#64748b;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;transition:all .2s}
+.flow-step.active .step-num{background:#0f2b3c;color:#fff}
+.step-info{flex:1;padding-top:2px}
+.step-title{font-size:14px;font-weight:600;color:#1a2b3d}
+.step-desc{font-size:11.5px;color:#64748b;margin-top:3px;line-height:1.45}
+.flow-step.active .step-title{color:#0f2b3c}
+.step-tag{display:inline-block;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.step-tag.prd{background:#eff6ff;color:#1d4ed8}
+
+/* ── Shared Screen Components ── */
+.scr-header{padding:56px 24px 14px;display:flex;align-items:center;gap:12px;background:#fff;position:relative;z-index:5}
+.scr-header .back{width:38px;height:38px;border-radius:12px;border:1.5px solid #e2e7ed;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s}
+.scr-header .back:active{background:#f1f5f9}
+.scr-header .back svg{width:18px;height:18px;color:#1a2b3d}
+.scr-header h2{font-size:17px;font-weight:700;color:#1a2b3d;flex:1}
+.scr-body{flex:1;padding:20px 24px 28px;background:#fff}
+.btn{width:100%;height:52px;border-radius:14px;border:none;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .12s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.98);opacity:.9}
+.btn-primary{background:#0f2b3c;color:#fff}
+.btn-green{background:#059669;color:#fff}
+.btn-red{background:#dc2626;color:#fff}
+.btn-amber{background:#d97706;color:#fff}
+.btn-outline{background:#fff;border:1.5px solid #e2e7ed;color:#1a2b3d}
+.btn-disabled{background:#e2e7ed;color:#94a3b8;pointer-events:none}
+.btn-sm{height:46px;border-radius:12px;font-size:14px}
+.input-group{margin-bottom:18px}
+.input-label{font-size:12px;font-weight:600;color:#64748b;margin-bottom:6px;display:block;letter-spacing:.3px}
+.input-field{width:100%;height:48px;border-radius:12px;border:1.5px solid #e2e7ed;padding:0 14px;font-size:15px;font-family:inherit;color:#1a2b3d;background:#f8fafc;display:flex;align-items:center;transition:border-color .2s}
+.input-field.filled{border-color:#0f2b3c;background:#fff}
+.info-card{border-radius:12px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.info-card svg{width:18px;height:18px;flex-shrink:0;margin-top:1px}
+.info-card p{font-size:12px;line-height:1.5}
+.info-card.success{background:#f0fdf4;border:1px solid #bbf7d0}.info-card.success svg{color:#10b981}.info-card.success p{color:#065f46}
+.info-card.warning{background:#fffbeb;border:1px solid #fde68a}.info-card.warning svg{color:#f59e0b}.info-card.warning p{color:#92400e}
+.info-card.gps-warn{background:#fef2f2;border:1px solid #fecaca}.info-card.gps-warn svg{color:#ef4444}.info-card.gps-warn p{color:#991b1b}
+.detail-card{background:#f8fafc;border-radius:12px;padding:16px}
+.detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eef2f6}
+.detail-row:last-child{border-bottom:none}
+.detail-label{font-size:13px;color:#64748b}
+.detail-value{font-size:13px;font-weight:600;color:#1a2b3d}
+.toast{position:absolute;bottom:60px;left:20px;right:20px;background:#065f46;color:#fff;padding:14px 16px;border-radius:14px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;z-index:30;animation:toastIn .35s ease-out}
+@keyframes toastIn{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+.hidden{display:none!important}
+
+/* ── Login ── */
+.login-hero{background:linear-gradient(145deg,#0a1929 0%,#0f2b3c 40%,#1a5276 100%);padding:64px 28px 40px;text-align:center;position:relative;overflow:hidden}
+.login-hero::before{content:'';position:absolute;top:-40%;right:-30%;width:300px;height:300px;background:radial-gradient(circle,rgba(59,130,246,.12) 0%,transparent 70%);border-radius:50%}
+.login-hero .brand-icon{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.login-hero .brand-icon svg{width:26px;height:26px;color:#fff}
+.login-hero h1{color:#fff;font-size:24px;font-weight:700;letter-spacing:-.3px}
+.login-hero p{color:rgba(255,255,255,.45);font-size:12px;margin-top:4px;font-weight:500;letter-spacing:.5px}
+.login-form{flex:1;background:#fff;border-radius:24px 24px 0 0;margin-top:-16px;padding:28px 24px 24px;display:flex;flex-direction:column;position:relative;z-index:2}
+
+/* ── Home ── */
+.home-top{background:linear-gradient(145deg,#0a1929 0%,#0f2b3c 40%,#1a5276 100%);padding:56px 22px 26px;position:relative;overflow:hidden}
+.home-top::before{content:'';position:absolute;bottom:-40%;left:-20%;width:250px;height:250px;background:radial-gradient(circle,rgba(16,185,129,.08) 0%,transparent 70%);border-radius:50%}
+.driver-info{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.driver-avatar{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700}
+.driver-meta{flex:1}
+.driver-greeting{font-size:12px;color:rgba(255,255,255,.45)}
+.driver-name{font-size:18px;font-weight:700;color:#fff;margin-top:1px}
+.vehicle-badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.vehicle-badge-icon{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
+.vehicle-badge-icon svg{width:20px;height:20px;color:#fff}
+.vehicle-badge-info .vb-label{font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+.vehicle-badge-info .vb-num{font-size:16px;font-weight:700;color:#fff;letter-spacing:.8px;margin-top:2px}
+.home-content{flex:1;background:#f5f7fa;padding:18px 18px 20px;border-radius:22px 22px 0 0;margin-top:-10px;position:relative;z-index:2}
+.status-row{display:flex;gap:8px;margin-bottom:16px}
+.status-pill{flex:1;padding:10px 10px;border-radius:12px;text-align:center}
+.status-pill .sp-label{font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.6px}
+.status-pill .sp-value{font-size:12px;font-weight:700;margin-top:4px}
+.sp-off{background:#f1f5f9}.sp-off .sp-value{color:#475569}
+.sp-on{background:#ecfdf5}.sp-on .sp-value{color:#065f46}
+.sp-active{background:#eff6ff}.sp-active .sp-value{color:#1e40af}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action-btn{background:#fff;border-radius:16px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;gap:10px;border:1px solid #e8ecf0;cursor:pointer;transition:all .12s;-webkit-tap-highlight-color:transparent}
+.action-btn:active{transform:scale(.97);background:#f8fafc}
+.action-btn.disabled{opacity:.3;pointer-events:none}
+.action-btn .ab-icon{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.action-btn .ab-icon svg{width:22px;height:22px}
+.action-btn .ab-label{font-size:13px;font-weight:600;color:#1a2b3d}
+.action-btn .ab-hint{font-size:10px;color:#94a3b8;margin-top:-6px}
+.i-green{background:#ecfdf5;color:#059669}.i-blue{background:#eff6ff;color:#1a73b5}.i-amber{background:#fffbeb;color:#d97706}.i-red{background:#fef2f2;color:#dc2626}.i-gray{background:#f1f5f9;color:#94a3b8}
+.home-footer{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;color:#94a3b8;font-size:12px;font-weight:500;cursor:pointer;margin-top:6px}
+.home-footer svg{width:16px;height:16px}
+.help-link{display:flex;align-items:center;gap:6px;padding:10px 14px;background:#f8fafc;border-radius:12px;margin-top:10px;cursor:pointer;border:1px solid #e8ecf0}
+.help-link svg{width:16px;height:16px;color:#64748b}
+.help-link span{font-size:12px;color:#64748b;font-weight:500}
+.help-link .hl-num{margin-left:auto;font-size:12px;font-weight:600;color:#1a2b3d}
+
+/* ── Check-in ── */
+.checkin-ok{display:flex;flex-direction:column;align-items:center;padding-top:32px}
+.checkin-icon{width:72px;height:72px;border-radius:50%;background:#ecfdf5;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+.checkin-icon svg{width:36px;height:36px;color:#059669}
+
+/* ── Odometer Capture ── */
+.odo-frame{width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;position:relative;margin-bottom:16px;border:2px solid #059669;background:#111}
+.odo-frame .viewfinder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.odo-frame .odo-display{background:#0a0a0a;border-radius:8px;padding:14px 28px;border:1px solid #333;text-align:center}
+.odo-frame .odo-digits{font-size:32px;font-weight:700;color:#4ade80;font-variant-numeric:tabular-nums;letter-spacing:4px;font-family:'DM Sans',monospace}
+.odo-frame .odo-km{font-size:10px;color:#6b7280;margin-top:4px;letter-spacing:1px}
+.odo-frame .capture-badge{position:absolute;top:10px;right:10px;background:rgba(5,150,105,.9);color:#fff;font-size:10px;font-weight:700;padding:4px 10px;border-radius:6px;display:flex;align-items:center;gap:4px}
+.odo-frame .capture-badge svg{width:12px;height:12px}
+.odo-frame .frame-corners{position:absolute;inset:16px;border:2px solid rgba(255,255,255,.15);border-radius:8px;pointer-events:none}
+.odo-reading-input{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.odo-reading-input .odo-field{flex:1;height:56px;border-radius:12px;border:1.5px solid #0f2b3c;background:#fff;font-size:26px;font-weight:700;text-align:center;letter-spacing:3px;color:#0f2b3c;display:flex;align-items:center;justify-content:center}
+.odo-reading-input .odo-unit{font-size:14px;font-weight:600;color:#64748b}
+
+/* ── Active Trip Map ── */
+.trip-map-area{height:220px;background:linear-gradient(180deg,#dbeafe 0%,#e0f2fe 40%,#ecfdf5 100%);position:relative;overflow:hidden}
+.map-roads{position:absolute;inset:0}
+.map-roads path{fill:none;stroke:rgba(148,163,184,.25);stroke-width:1.5}
+.trip-trail{position:absolute;inset:0}
+.trip-trail .trail-solid{fill:none;stroke:#1a73b5;stroke-width:3;stroke-linecap:round}
+.trip-trail .trail-dash{fill:none;stroke:#1a73b5;stroke-width:2.5;stroke-dasharray:6,5;opacity:.4;stroke-linecap:round}
+.trip-start-pin{position:absolute;bottom:72%;left:12%;width:10px;height:10px;border-radius:50%;background:#1a73b5;opacity:.3;border:2px solid #fff}
+.trip-vehicle{position:absolute;top:38%;left:60%;transform:translate(-50%,-50%)}
+.trip-vehicle .pin{width:42px;height:42px;border-radius:50%;background:#1a73b5;border:3px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(26,115,181,.35)}
+.trip-vehicle .pin svg{width:18px;height:18px;color:#fff}
+.trip-vehicle .pulse{position:absolute;top:50%;left:50%;width:42px;height:42px;border-radius:50%;border:2px solid rgba(26,115,181,.5);transform:translate(-50%,-50%);animation:mapPulse 2.5s ease-out infinite}
+@keyframes mapPulse{0%{width:42px;height:42px;opacity:.5}100%{width:80px;height:80px;opacity:0}}
+.trip-vehicle .label{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#fff;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:700;color:#0f2b3c;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.trip-bar{background:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e8ecf0}
+.trip-bar-left{display:flex;align-items:center;gap:8px}
+.trip-bar-dot{width:10px;height:10px;border-radius:50%;background:#059669;animation:tripDot 2s ease-in-out infinite}
+@keyframes tripDot{0%,100%{opacity:1}50%{opacity:.3}}
+.trip-bar-text{font-size:13px;font-weight:700;color:#065f46}
+.trip-bar-time{font-size:24px;font-weight:700;color:#0f2b3c;font-variant-numeric:tabular-nums}
+.trip-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 22px}
+.trip-stat{background:#f8fafc;border-radius:12px;padding:12px}
+.trip-stat .ts-label{font-size:10px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.trip-stat .ts-val{font-size:16px;font-weight:700;color:#0f2b3c;margin-top:4px}
+.trip-controls{padding:0 22px 16px;display:flex;gap:8px}
+.trip-controls .btn{flex:1}
+
+/* ── Fuel ── */
+.fuel-photo-area{width:100%;height:100px;border-radius:12px;border:2px solid #059669;background:#f0fdf4;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px;position:relative}
+.fuel-photo-area svg{width:20px;height:20px;color:#059669}
+.fuel-photo-area span{font-size:13px;font-weight:600;color:#059669}
+.fuel-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.fuel-field{background:#f8fafc;border:1.5px solid #e2e7ed;border-radius:12px;padding:10px 12px;transition:border-color .2s}
+.fuel-field.filled{border-color:#0f2b3c;background:#fff}
+.fuel-field .ff-label{font-size:10px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.3px}
+.fuel-field .ff-val{font-size:18px;font-weight:700;color:#0f2b3c;margin-top:4px}
+.fuel-field .ff-unit{font-size:12px;color:#94a3b8;font-weight:500}
+
+/* ── Report Issue ── */
+.issue-dropdown{width:100%;height:48px;border-radius:12px;border:1.5px solid #0f2b3c;background:#fff;padding:0 14px;font-size:14px;font-family:inherit;color:#0f2b3c;font-weight:600;display:flex;align-items:center;justify-content:space-between;cursor:pointer;position:relative}
+.issue-dropdown svg{width:16px;height:16px;color:#64748b}
+.dropdown-menu{background:#fff;border:1.5px solid #e2e7ed;border-radius:12px;margin-top:6px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.dropdown-item{padding:12px 14px;font-size:14px;color:#1a2b3d;cursor:pointer;display:flex;align-items:center;gap:10px;border-bottom:1px solid #f1f5f9;transition:background .1s}
+.dropdown-item:last-child{border-bottom:none}
+.dropdown-item:active,.dropdown-item:hover{background:#f8fafc}
+.dropdown-item .di-dot{width:8px;height:8px;border-radius:50%}
+.textarea-field{width:100%;height:90px;border-radius:12px;border:1.5px solid #e2e7ed;padding:12px 14px;font-size:14px;font-family:inherit;color:#1a2b3d;background:#f8fafc;resize:none;transition:border-color .2s}
+.textarea-field.filled{border-color:#0f2b3c;background:#fff}
+
+/* ── Summary ── */
+.summary-hero{background:linear-gradient(145deg,#065f46,#059669);padding:56px 24px 36px;text-align:center;position:relative;overflow:hidden}
+.summary-hero::before{content:'';position:absolute;top:-30%;right:-20%;width:200px;height:200px;background:radial-gradient(circle,rgba(255,255,255,.08) 0%,transparent 70%);border-radius:50%}
+.summary-icon{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.summary-icon svg{width:36px;height:36px;color:#fff}
+.summary-body{flex:1;background:#fff;border-radius:22px 22px 0 0;margin-top:-10px;padding:24px 22px 24px;position:relative;z-index:2}
+.stat-cards{display:flex;gap:8px;margin-bottom:20px}
+.stat-card{flex:1;background:#f8fafc;border-radius:14px;padding:14px 10px;text-align:center}
+.stat-card .sc-val{font-size:24px;font-weight:700;color:#0f2b3c}
+.stat-card .sc-label{font-size:10px;color:#64748b;margin-top:3px;font-weight:500}
+</style>
+</head>
+<body>
+
+<div class="demo-wrap">
+  <!-- ═══ PHONE ═══ -->
+  <div class="phone-frame">
+    <div class="phone-inner">
+      <div class="phone-notch"></div>
+      <div class="status-bar">
+        <span style="font-weight:600" id="clockTime">11:50</span>
+        <div class="icons">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+          <svg width="16" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+        </div>
+      </div>
+      <div class="screen" id="screen"></div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- ═══ SIDE PANEL ═══ -->
+  <div class="side-panel">
+    <div class="panel-header">
+      <div class="panel-brand">
+        <div class="panel-brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+        <div><div class="panel-brand-text">Caspian</div><div class="panel-brand-sub">Driver app walkthrough</div></div>
+      </div>
+      <div class="panel-title">Fleet driver workflow</div>
+      <div class="panel-sub">Tap any step to preview that screen. The flow follows the exact Caspian PRD: login → check in → start trip → track → fuel → report issue → end trip → summary.</div>
+    </div>
+    <div class="flow-steps" id="flowSteps"></div>
+  </div>
+</div>
+
+<script>
+// ═══ Step definitions ═══
+const steps = [
+  {id:'login',title:'Login',desc:'Mobile number + admin-created passcode. Inactive drivers blocked.',tag:'PRD 6.1'},
+  {id:'home',title:'Home screen',desc:'Assigned vehicle, status indicators, state-driven action buttons.',tag:'PRD 6.2'},
+  {id:'checkin',title:'Check in',desc:'One tap, GPS captured. One check-in per day enforced at DB level.',tag:'PRD 6.3'},
+  {id:'tripstart',title:'Start trip',desc:'Odometer photo + manual reading. GPS validated before start.',tag:'PRD 6.4'},
+  {id:'active',title:'Active trip',desc:'Live GPS pings every 60s. Pause/resume supported. Elapsed timer.',tag:'PRD 6.5'},
+  {id:'fuel',title:'Fuel entry',desc:'Amount + odometer + bill photo. Mileage calculated from consecutive entries.',tag:'PRD 6.6'},
+  {id:'issue',title:'Report issue',desc:'Dropdown issue types + description + optional photo. Status = Open.',tag:'PRD 6.7'},
+  {id:'tripend',title:'End trip',desc:'End odometer photo + reading. Validates end ≥ start. GPS stops.',tag:'PRD 6.8'},
+  {id:'summary',title:'Trip summary',desc:'Confirms trip saved. Distance, duration, fuel stops displayed.',tag:'PRD 6.8'},
+];
+
+let cur = 0;
+const scr = document.getElementById('screen');
+const flowEl = document.getElementById('flowSteps');
+
+// SVG helpers
+const svgBack = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>`;
+const svgCheck = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>`;
+const svgTruck = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>`;
+
+function renderFlow() {
+  flowEl.innerHTML = '';
+  steps.forEach((s, i) => {
+    if (i > 0) { const c = document.createElement('div'); c.className = 'connector' + (i <= cur ? ' done' : ''); flowEl.appendChild(c); }
+    const d = document.createElement('div');
+    d.className = 'flow-step' + (i === cur ? ' active' : '') + (i < cur ? ' done' : '');
+    d.innerHTML = `<div class="step-num">${i < cur ? svgCheck : i + 1}</div><div class="step-info"><div class="step-title">${s.title}<span class="step-tag prd">${s.tag}</span></div><div class="step-desc">${s.desc}</div></div>`;
+    d.onclick = () => { cur = i; renderFlow(); renderScreen(); };
+    flowEl.appendChild(d);
+  });
+}
+
+function go(idx) { cur = idx; renderFlow(); renderScreen(); }
+
+function renderScreen() {
+  clearInterval(window._elapsed);
+  const id = steps[cur].id;
+
+  if (id === 'login') {
+    scr.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="login-hero">
+        <div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+        <h1>Caspian</h1>
+        <p>FLEET DRIVER OPERATIONS</p>
+      </div>
+      <div class="login-form">
+        <div style="font-size:18px;font-weight:700;color:#0f2b3c;margin-bottom:3px">Welcome back</div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:22px">Sign in with your credentials</div>
+        <div class="input-group"><label class="input-label">Mobile number</label><div class="input-field filled" style="font-weight:600;letter-spacing:.5px">9876543210</div></div>
+        <div class="input-group"><label class="input-label">Passcode</label><div class="input-field filled"><span style="letter-spacing:5px;font-size:20px">\u2022\u2022\u2022\u2022\u2022\u2022</span></div></div>
+        <div style="flex:1"></div>
+        <button class="btn btn-primary" onclick="go(1)">Sign in</button>
+        <div style="text-align:center;margin-top:14px;font-size:11px;color:#94a3b8">Trouble logging in? Contact your admin.</div>
+      </div>
+    </div>`;
+  }
+
+  else if (id === 'home') {
+    scr.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="home-top">
+        <div class="driver-info">
+          <div class="driver-avatar">SK</div>
+          <div class="driver-meta"><div class="driver-greeting">Good morning</div><div class="driver-name">Sumesh K.</div></div>
+        </div>
+        <div class="vehicle-badge">
+          <div class="vehicle-badge-icon">${svgTruck}</div>
+          <div class="vehicle-badge-info"><div class="vb-label">Assigned vehicle</div><div class="vb-num">KL 07 AB 1234</div></div>
+        </div>
+      </div>
+      <div class="home-content">
+        <div class="status-row">
+          <div class="status-pill sp-off"><div class="sp-label">Attendance</div><div class="sp-value">Not checked in</div></div>
+          <div class="status-pill sp-off"><div class="sp-label">Trip</div><div class="sp-value">Not started</div></div>
+        </div>
+        <div class="action-grid">
+          <div class="action-btn" onclick="go(2)"><div class="ab-icon i-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><div class="ab-label">Check in</div></div>
+          <div class="action-btn disabled"><div class="ab-icon i-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg></div><div class="ab-label">Start trip</div><div class="ab-hint">Check in first</div></div>
+          <div class="action-btn disabled"><div class="ab-icon i-amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6l3-3"/><circle cx="12" cy="14" r="8"/></svg></div><div class="ab-label">Fuel entry</div><div class="ab-hint">Needs active trip</div></div>
+          <div class="action-btn disabled"><div class="ab-icon i-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></div><div class="ab-label">Report issue</div><div class="ab-hint">Needs check-in</div></div>
+        </div>
+        <div class="help-link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>Help / Support</span><span class="hl-num">+91 484 123 4567</span></div>
+        <div class="home-footer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Log out</div>
+      </div>
+    </div>`;
+  }
+
+  else if (id === 'checkin') {
+    scr.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="scr-header"><div class="back" onclick="go(1)">${svgBack}</div><h2>Attendance</h2></div>
+      <div class="scr-body">
+        <div class="checkin-ok">
+          <div class="checkin-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>
+          <div style="font-size:18px;font-weight:700;color:#0f2b3c;margin-bottom:4px">Checked in successfully</div>
+          <div style="font-size:13px;color:#64748b;text-align:center;line-height:1.5">Your attendance has been recorded.<br>You can now start your trip.</div>
+          <div class="detail-card" style="width:100%;margin-top:24px">
+            <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">17 Mar 2026</span></div>
+            <div class="detail-row"><span class="detail-label">Time</span><span class="detail-value">07:12 AM</span></div>
+            <div class="detail-row"><span class="detail-label">Vehicle</span><span class="detail-value">KL 07 AB 1234</span></div>
+            <div class="detail-row"><span class="detail-label">Location</span><span class="detail-value">9.9312\u00b0N, 76.2673\u00b0E</span></div>
+          </div>
+        </div>
+        <div style="padding-top:20px"><button class="btn btn-primary" onclick="go(3)">Continue to start trip</button></div>
+      </div>
+    </div>`;
+  }
+
+  else if (id === 'tripstart') {
+    scr.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="scr-header"><div class="back" onclick="go(1)">${svgBack}</div><h2>Start trip</h2></div>
+      <div class="scr-body">
+        <div class="input-label" style="margin-bottom:8px">Odometer photo</div>
+        <div class="odo-frame">
+          <div class="frame-corners"></div>
+          <div class="viewfinder"><div class="odo-display"><div class="odo-digits">045230</div><div class="odo-km">KM</div></div></div>
+          <div class="capture-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>Captured</div>
+        </div>
+        <div class="input-label" style="margin-bottom:8px">Odometer reading (km)</div>
+        <div class="odo-reading-input"><div class="odo-field">45,230</div><div class="odo-unit">km</div></div>
+        <div class="info-card success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><p><strong>Valid.</strong> Previous trip ended at 45,148 km. Reading is consistent.</p></div>
+        <div class="info-card warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg><p>GPS location active. Trip tracking will begin on confirmation.</p></div>
+        <button class="btn btn-green" style="margin-top:8px" onclick="go(4)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s-8-4.5-8-11.8A8 8 0 0 1 12 2a8 8 0 0 1 8 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>Confirm & start trip</button>
+      </div>
+    </div>`;
+  }
+
+  else if (id === 'active') {
+    scr.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="trip-map-area">
+        <svg class="map-roads" viewBox="0 0 375 220" preserveAspectRatio="none"><path d="M0,180 Q60,170 100,140 T200,110 T280,80 T375,50"/><path d="M0,100 Q80,120 160,130 T300,150 T375,170"/><path d="M100,0 Q110,60 120,100 T140,180 T160,220"/><path d="M250,0 Q240,50 230,100 T260,180"/></svg>
+        <svg class="trip-trail" viewBox="0 0 375 220" preserveAspectRatio="none"><path class="trail-dash" d="M45,178 Q90,160 140,130 T225,85 T310,55"/><path class="trail-solid" d="M45,178 Q90,160 140,130 T225,85"/></svg>
+        <div class="trip-start-pin"></div>
+        <div class="trip-vehicle"><div class="pulse"></div><div class="pin">${svgTruck}</div><div class="label">KL07AB1234</div></div>
+      </div>
+      <div class="trip-bar">
+        <div class="trip-bar-left"><div class="trip-bar-dot"></div><div class="trip-bar-text">Trip active</div></div>
+        <div class="trip-bar-time" id="elapsed">02:18:45</div>
+      </div>
+      <div style="flex:1;background:#fff;overflow-y:auto">
+        <div class="trip-stats">
+          <div class="trip-stat"><div class="ts-label">Vehicle</div><div class="ts-val">KL07AB1234</div></div>
+          <div class="trip-stat"><div class="ts-label">Start odo</div><div class="ts-val">45,230 km</div></div>
+          <div class="trip-stat"><div class="ts-label">GPS pings</div><div class="ts-val" id="pingCount">138</div></div>
+          <div class="trip-stat"><div class="ts-label">Last ping</div><div class="ts-val" id="lastPing">3s ago</div></div>
+        </div>
+        <div class="trip-controls">
+          <button class="btn btn-amber btn-sm"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>Pause</button>
+          <button class="btn btn-outline btn-sm" onclick="go(5)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6l3-3"/><circle cx="12" cy="14" r="8"/></svg>Fuel</button>
+          <button class="btn btn-outline btn-sm" onclick="go(6)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>Issue</button>
+          <button class="btn btn-red btn-sm" onclick="go(7)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>End</button>
+        </div>
+      </div>
+    </div>`;
+    // Live timer + ping counter
+    let secs = 2*3600+18*60+45, pings = 138, pingAge = 3;
+    window._elapsed = setInterval(() => {
+      secs++; pingAge++;
+      if (pingAge >= 60) { pingAge = 0; pings++; }
+      const h=Math.floor(secs/3600),m=Math.floor((secs%3600)/60),s=secs%60;
+      const el=document.getElementById('elapsed');
+      if(el) el.textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      const pc=document.getElementById('pingCount'); if(pc) pc.textContent=pings;
+      const lp=document.getElementById('lastPing'); if(lp) lp.textContent=pingAge+'s ago';
+    }, 1000);
+  }
+
+  else if (id === 'fuel') {
+    scr.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="scr-header"><div class="back" onclick="go(4)">${svgBack}</div><h2>Fuel entry</h2></div>
+      <div class="scr-body">
+        <div class="input-label" style="margin-bottom:6px">Fuel bill photo</div>
+        <div class="fuel-photo-area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span>Bill photo captured</span></div>
+        <div class="fuel-inputs">
+          <div class="fuel-field filled"><div class="ff-label">Fuel amount</div><div class="ff-val">42.5 <span class="ff-unit">litres</span></div></div>
+          <div class="fuel-field filled"><div class="ff-label">Odometer</div><div class="ff-val">45,310 <span class="ff-unit">km</span></div></div>
+        </div>
+        <div class="info-card success" style="margin-bottom:16px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><p><strong>Estimated mileage</strong><br>Distance: 45,310 \u2212 45,230 = 80 km<br>Mileage: 80 \u00f7 42.5 = <strong>1.88 km/L</strong></p></div>
+        <button class="btn btn-green" id="fuelBtn" onclick="submitFuel()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Submit fuel entry</button>
+      </div>
+      <div class="toast hidden" id="fuelToast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>Fuel entry saved successfully</div>
+    </div>`;
+  }
+
+  else if (id === 'issue') {
+    scr.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="scr-header"><div class="back" onclick="go(4)">${svgBack}</div><h2>Report issue</h2></div>
+      <div class="scr-body">
+        <div class="input-group">
+          <label class="input-label">Issue type</label>
+          <div class="issue-dropdown" id="issueDD" onclick="toggleDD()"><span id="ddVal">Brake issue</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="dropdown-menu hidden" id="ddMenu">
+            <div class="dropdown-item" onclick="pickIssue('Engine issue','#ef4444')"><div class="di-dot" style="background:#ef4444"></div>Engine issue</div>
+            <div class="dropdown-item" onclick="pickIssue('Brake issue','#f59e0b')"><div class="di-dot" style="background:#f59e0b"></div>Brake issue</div>
+            <div class="dropdown-item" onclick="pickIssue('Tyre issue','#3b82f6')"><div class="di-dot" style="background:#3b82f6"></div>Tyre issue</div>
+            <div class="dropdown-item" onclick="pickIssue('Service due','#8b5cf6')"><div class="di-dot" style="background:#8b5cf6"></div>Service due concern</div>
+            <div class="dropdown-item" onclick="pickIssue('Other','#64748b')"><div class="di-dot" style="background:#64748b"></div>Other (type manually)</div>
+          </div>
+        </div>
+        <div class="input-group"><label class="input-label">Description</label><textarea class="textarea-field filled" readonly>Grinding noise from front-left wheel during braking. Noticed since morning. Gets louder at low speed.</textarea></div>
+        <div class="input-group">
+          <label class="input-label">Photo (optional)</label>
+          <div class="fuel-photo-area" style="height:80px;border-color:#e2e7ed;background:#f8fafc"><svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg><span style="color:#94a3b8">Tap to add photo</span></div>
+        </div>
+        <div class="info-card warning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><p>This issue will be sent to the operations team for review. Vehicle: <strong>KL07AB1234</strong>.</p></div>
+        <button class="btn btn-red" id="issueBtn" onclick="submitIssue()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6l3-3"/><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0z"/></svg>Submit issue report</button>
+      </div>
+      <div class="toast hidden" id="issueToast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>Issue reported. Ops team notified.</div>
+    </div>`;
+  }
+
+  else if (id === 'tripend') {
+    scr.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="scr-header"><div class="back" onclick="go(4)">${svgBack}</div><h2>End trip</h2></div>
+      <div class="scr-body">
+        <div class="input-label" style="margin-bottom:8px">End odometer photo</div>
+        <div class="odo-frame">
+          <div class="frame-corners"></div>
+          <div class="viewfinder"><div class="odo-display"><div class="odo-digits">045392</div><div class="odo-km">KM</div></div></div>
+          <div class="capture-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>Captured</div>
+        </div>
+        <div class="input-label" style="margin-bottom:8px">End odometer reading (km)</div>
+        <div class="odo-reading-input"><div class="odo-field">45,392</div><div class="odo-unit">km</div></div>
+        <div class="info-card success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><p><strong>Valid reading.</strong> Distance: 45,392 \u2212 45,230 = <strong>162 km</strong></p></div>
+        <button class="btn btn-red" style="margin-top:6px" onclick="go(8)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>Confirm & end trip</button>
+      </div>
+    </div>`;
+  }
+
+  else if (id === 'summary') {
+    scr.innerHTML = `<div style="display:flex;flex-direction:column;height:100%">
+      <div class="summary-hero">
+        <div class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>
+        <div style="font-size:20px;font-weight:700;color:#fff">Trip completed</div>
+        <div style="font-size:13px;color:rgba(255,255,255,.6);margin-top:4px">All data has been saved</div>
+      </div>
+      <div class="summary-body">
+        <div class="stat-cards">
+          <div class="stat-card"><div class="sc-val">162</div><div class="sc-label">kilometres</div></div>
+          <div class="stat-card"><div class="sc-val">4:38</div><div class="sc-label">hours</div></div>
+          <div class="stat-card"><div class="sc-val">1</div><div class="sc-label">fuel stop</div></div>
+        </div>
+        <div class="detail-card" style="margin-bottom:20px">
+          <div class="detail-row"><span class="detail-label">Vehicle</span><span class="detail-value">KL 07 AB 1234</span></div>
+          <div class="detail-row"><span class="detail-label">Trip start</span><span class="detail-value">07:12 AM</span></div>
+          <div class="detail-row"><span class="detail-label">Trip end</span><span class="detail-value">11:50 AM</span></div>
+          <div class="detail-row"><span class="detail-label">Start odometer</span><span class="detail-value">45,230 km</span></div>
+          <div class="detail-row"><span class="detail-label">End odometer</span><span class="detail-value">45,392 km</span></div>
+          <div class="detail-row"><span class="detail-label">Fuel filled</span><span class="detail-value">42.5 L</span></div>
+          <div class="detail-row"><span class="detail-label">Issues reported</span><span class="detail-value">1 (Brake issue)</span></div>
+          <div class="detail-row"><span class="detail-label">Avg. mileage</span><span class="detail-value">3.81 km/L</span></div>
+        </div>
+        <button class="btn btn-primary" onclick="go(1)">Done \u2014 return home</button>
+      </div>
+    </div>`;
+  }
+}
+
+// ── Interactive handlers ──
+function submitFuel() {
+  const b = document.getElementById('fuelBtn');
+  if (b) { b.className = 'btn btn-disabled'; b.innerHTML = 'Saving\u2026'; }
+  setTimeout(() => { const t = document.getElementById('fuelToast'); if (t) t.classList.remove('hidden'); setTimeout(() => go(4), 1600); }, 700);
+}
+
+function submitIssue() {
+  const b = document.getElementById('issueBtn');
+  if (b) { b.className = 'btn btn-disabled'; b.innerHTML = 'Submitting\u2026'; }
+  setTimeout(() => { const t = document.getElementById('issueToast'); if (t) t.classList.remove('hidden'); setTimeout(() => go(4), 1600); }, 700);
+}
+
+function toggleDD() {
+  const m = document.getElementById('ddMenu');
+  if (m) m.classList.toggle('hidden');
+}
+function pickIssue(val) {
+  document.getElementById('ddVal').textContent = val;
+  document.getElementById('ddMenu').classList.add('hidden');
+}
+
+// ── Clock ──
+function updateClock() {
+  const d = new Date();
+  let h = d.getHours(), m = d.getMinutes();
+  document.getElementById('clockTime').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+setInterval(updateClock, 30000);
+updateClock();
+
+// ── Init ──
+renderFlow();
+renderScreen();
+</script>
+</body>
+</html>
